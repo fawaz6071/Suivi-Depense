@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Projet DITT — Suivi et Traçabilité des Dépenses</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green:#059669;--green-l:#ECFDF5;--green-d:#065F46;
+  --red:#DC2626;--red-l:#FEF2F2;
+  --blue:#2563EB;--blue-l:#EFF6FF;--blue-d:#1E3A8A;
+  --amber:#D97706;--amber-l:#FFFBEB;--amber-d:#78350F;
+  --purple:#7C3AED;--purple-l:#F5F3FF;
+  --bg:#F1F5F9;--card:#fff;--text:#0F172A;--text2:#64748B;--text3:#94A3B8;
+  --border:#E2E8F0;
+  --radius:18px;--radius-sm:12px;--radius-xs:8px;
+  --shadow:0 4px 20px rgba(0,0,0,.08);--shadow-sm:0 2px 8px rgba(0,0,0,.05);
+}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,#1E3A8A 0%,#2563EB 55%,#0EA5E9 100%);padding:24px 16px 20px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;opacity:.04;background-image:radial-gradient(circle,#fff 1px,transparent 1px);background-size:24px 24px}
+.hero-icon{font-size:34px;margin-bottom:6px}
+.hero-title{font-size:19px;font-weight:900;color:#fff;line-height:1.3;margin-bottom:4px;letter-spacing:-.2px}
+.hero-sub{font-size:12px;color:rgba(255,255,255,.7);font-weight:500}
+.hero-badges{display:flex;justify-content:center;gap:6px;margin-top:10px;flex-wrap:wrap}
+.hero-badge{background:rgba(255,255,255,.15);color:#fff;font-size:11px;font-weight:700;padding:3px 11px;border-radius:20px;border:1px solid rgba(255,255,255,.25)}
+
+/* TOPBAR */
+.topbar{background:#fff;border-bottom:2px solid var(--border)}
+.topbar-inner{max-width:1100px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.date-zone{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.date-zone label{font-size:11px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+.date-zone input[type=date]{padding:7px 10px;border:2px solid var(--border);border-radius:var(--radius-xs);font-size:13px;font-weight:600;color:var(--text);background:#F8FAFC;font-family:inherit;outline:none;transition:border .2s}
+.date-zone input:focus{border-color:var(--blue)}
+.save-tag{font-size:11px;font-weight:700;color:var(--green-d);padding:5px 12px;background:var(--green-l);border-radius:20px;border:1.5px solid #A7F3D0;white-space:nowrap}
+
+/* CONTAINER */
+.container{max-width:1100px;margin:0 auto;padding:16px}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.metric{background:var(--card);border-radius:var(--radius);padding:16px 16px 14px;box-shadow:var(--shadow-sm);border:2px solid var(--border);position:relative;overflow:hidden}
+.metric-stripe{position:absolute;top:0;left:0;right:0;height:4px}
+.metric .ico{font-size:24px;margin-bottom:8px}
+.metric .lbl{font-size:10px;font-weight:800;color:var(--text2);text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}
+.metric .val{font-size:20px;font-weight:900;line-height:1}
+.metric .sub{font-size:11px;color:var(--text3);margin-top:4px;font-weight:600}
+
+/* CARD */
+.card{background:var(--card);border-radius:var(--radius);padding:18px 20px;margin-bottom:14px;box-shadow:var(--shadow-sm);border:2px solid var(--border)}
+.card-title{font-size:14px;font-weight:800;color:var(--text);margin-bottom:14px;display:flex;align-items:center;gap:8px;padding-bottom:10px;border-bottom:2px solid #F1F5F9;flex-wrap:wrap}
+
+/* FORMS */
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg label{font-size:11px;color:var(--text2);font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+input[type=text],input[type=number],input[type=date],select{
+  width:100%;padding:9px 11px;border:2px solid var(--border);border-radius:var(--radius-sm);
+  font-size:13px;color:var(--text);background:#F8FAFC;outline:none;
+  font-family:inherit;transition:all .2s;font-weight:500
+}
+input:focus,select:focus{border-color:var(--blue);background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.09)}
+.btn{padding:10px 18px;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:800;cursor:pointer;transition:all .2s;font-family:inherit;white-space:nowrap}
+.btn-green{background:var(--green);color:#fff;box-shadow:0 3px 10px rgba(5,150,105,.28)}
+.btn-green:hover{background:#047857;transform:translateY(-1px)}
+.btn-blue{background:var(--blue);color:#fff;box-shadow:0 3px 10px rgba(37,99,235,.28)}
+.btn-blue:hover{background:#1D4ED8;transform:translateY(-1px)}
+.btn-outline{background:#fff;color:var(--blue);border:2px solid var(--blue);box-shadow:none}
+.btn-outline:hover{background:var(--blue-l)}
+.btn-sm{padding:7px 13px;font-size:12px}
+.btn-del{background:none;border:none;color:var(--red);cursor:pointer;font-size:18px;padding:0 4px;opacity:.55;transition:opacity .2s}
+.btn-del:hover{opacity:1}
+.err{font-size:12px;color:var(--red);min-height:16px;margin-top:4px;font-weight:700}
+
+/* TABS */
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:8px 16px;border:2px solid var(--border);border-radius:40px;font-size:13px;font-weight:700;cursor:pointer;background:var(--card);color:var(--text2);transition:all .2s}
+.tab:hover{border-color:var(--blue);color:var(--blue)}
+.tab.active{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 3px 10px rgba(37,99,235,.3)}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+/* TABLE */
+.table-wrap{overflow-x:auto;border-radius:var(--radius-sm);border:2px solid var(--border)}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:500px}
+th{text-align:left;padding:10px 12px;font-size:10px;font-weight:800;color:#fff;background:linear-gradient(to right,#1E3A8A,#2563EB);text-transform:uppercase;letter-spacing:.05em;white-space:nowrap}
+td{padding:9px 12px;border-bottom:1.5px solid #F1F5F9;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#F8FAFF}
+
+/* BADGES */
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800;white-space:nowrap}
+.b-mat{background:#DCFCE7;color:#14532D}
+.b-sal{background:#DBEAFE;color:#1E3A8A}
+.b-loc{background:#FEF3C7;color:#78350F}
+.b-car{background:#F3F4F6;color:#374151}
+.b-sou{background:#EDE9FE;color:#4C1D95}
+.amt-in{color:var(--green);font-weight:800}
+.amt-out{color:var(--red);font-weight:800}
+.just-none{color:var(--red);font-weight:700}
+
+/* PROGRESS */
+.prog-bg{height:10px;background:#F1F5F9;border-radius:10px;overflow:hidden}
+.prog-bar{height:100%;border-radius:10px;transition:width .5s}
+.prog-lbl{display:flex;justify-content:space-between;font-size:12px;color:var(--text2);margin-bottom:5px;font-weight:700}
+
+/* CAT GRID */
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.cat-card{border-radius:var(--radius-sm);padding:13px 14px;border:2px solid}
+.chart-wrap{position:relative;height:200px;margin-top:10px}
+.section-sub{font-size:11px;font-weight:800;color:var(--blue);text-transform:uppercase;letter-spacing:.07em;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.section-sub::after{content:'';flex:1;height:2px;background:linear-gradient(to right,var(--border),transparent);border-radius:2px}
+
+/* WEEK */
+.week-block{border:2px solid var(--border);border-radius:var(--radius);margin-bottom:10px;overflow:hidden;transition:box-shadow .2s}
+.week-block:hover{box-shadow:var(--shadow)}
+.week-hdr{display:flex;align-items:center;padding:12px 16px;background:#F8FAFC;cursor:pointer;user-select:none;gap:12px;flex-wrap:wrap}
+.week-hdr:hover{background:#EFF6FF}
+.week-badge{background:linear-gradient(135deg,var(--blue),#0EA5E9);color:#fff;font-size:11px;font-weight:900;padding:5px 13px;border-radius:20px;white-space:nowrap;flex-shrink:0}
+.week-info{flex:1;min-width:120px}
+.week-title{font-size:13px;font-weight:800;color:var(--text)}
+.week-count{font-size:11px;color:var(--text2);margin-top:1px}
+.week-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.week-total{font-size:15px;font-weight:900;color:var(--red)}
+.week-chv{font-size:11px;color:var(--text3);width:24px;height:24px;background:#fff;border:2px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;transition:transform .25s;flex-shrink:0}
+.week-chv.open{transform:rotate(180deg)}
+.week-pills{display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px;background:#fff;border-top:1.5px solid var(--border)}
+.pill{font-size:11px;padding:3px 11px;border-radius:20px;font-weight:700;border:1.5px solid}
+.week-body{display:none;border-top:2px solid var(--border)}
+.week-actions{display:flex;gap:8px;flex-wrap:wrap;padding:10px 16px;background:#F8FAFC;border-top:1.5px solid var(--border)}
+.no-start{background:var(--amber-l);color:var(--amber-d);padding:12px 16px;border-radius:var(--radius-sm);font-size:13px;font-weight:700;border-left:5px solid var(--amber);margin-bottom:12px}
+.empty{text-align:center;padding:32px;color:var(--text3);font-size:13px;font-weight:600}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .metrics{grid-template-columns:1fr 1fr}
+  .hero-title{font-size:16px}
+  .container{padding:12px}
+  .card{padding:14px 14px}
+  .tabs{gap:5px}
+  .tab{padding:7px 13px;font-size:12px}
+  table{min-width:420px}
+  th,td{padding:8px 9px;font-size:12px}
+  .form-grid{grid-template-columns:1fr}
+  .week-hdr{gap:8px}
+}
+@media(max-width:480px){
+  .metrics{grid-template-columns:1fr 1fr}
+  .metric .val{font-size:17px}
+  .metric{padding:13px 12px 11px}
+  .hero-badges{gap:4px}
+  .hero-badge{font-size:10px;padding:3px 9px}
+  .topbar-inner{padding:10px 12px}
+  .tabs{gap:4px}
+  .tab{padding:7px 11px;font-size:12px}
+  .week-right{flex-wrap:wrap;gap:6px}
+  .btn{padding:9px 14px;font-size:12px}
+}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-icon">🏗️</div>
+  <div class="hero-title">Fichier de Suivi et Traçabilité des Dépenses</div>
+  <div class="hero-sub">Projet DITT — Conducteur de travaux</div>
+  <div class="hero-badges">
+    <span class="hero-badge">📦 Matériaux</span>
+    <span class="hero-badge">👷 Salaires</span>
+    <span class="hero-badge">🚜 Location</span>
+    <span class="hero-badge">⛽ Carburant</span>
+    <span class="hero-badge">🤝 Sous-traitants</span>
+  </div>
+</div>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="date-zone">
+      <label>📅 Démarrage projet</label>
+      <input type="date" id="proj-start" onchange="onStartChange(this.value)">
+    </div>
+    <div class="save-tag" id="save-tag">💾 Données sauvegardées</div>
+  </div>
+</div>
+
+<div class="container">
+
+<!-- METRICS -->
+<div class="metrics">
+  <div class="metric">
+    <div class="metric-stripe" style="background:linear-gradient(to right,var(--green),#34D399)"></div>
+    <div class="ico">💵</div><div class="lbl">Fonds reçus</div>
+    <div class="val" style="color:var(--green)" id="m-fonds">0 F</div>
+    <div class="sub" id="m-fonds-nb">0 virement(s)</div>
+  </div>
+  <div class="metric">
+    <div class="metric-stripe" style="background:linear-gradient(to right,var(--red),#F87171)"></div>
+    <div class="ico">📤</div><div class="lbl">Total dépensé</div>
+    <div class="val" style="color:var(--red)" id="m-dep">0 F</div>
+    <div class="sub" id="m-dep-nb">0 dépense(s)</div>
+  </div>
+  <div class="metric">
+    <div class="metric-stripe" style="background:linear-gradient(to right,var(--blue),#0EA5E9)"></div>
+    <div class="ico">🏦</div><div class="lbl">Caisse disponible</div>
+    <div class="val" id="m-caisse" style="color:var(--blue)">0 F</div>
+    <div class="sub" id="m-caisse-pct">—</div>
+  </div>
+  <div class="metric">
+    <div class="metric-stripe" style="background:linear-gradient(to right,var(--amber),#FCD34D)"></div>
+    <div class="ico">📊</div><div class="lbl">Rubrique + coûteuse</div>
+    <div class="val" id="m-top-cat" style="font-size:14px;color:var(--amber)">—</div>
+    <div class="sub" id="m-top-val">—</div>
+  </div>
+</div>
+
+<!-- FONDS -->
+<div class="card">
+  <div class="card-title">💰 Réception de fonds — Direction</div>
+  <div class="form-grid">
+    <div class="fg"><label>Montant reçu (F CFA)</label><input type="number" id="f-fonds-amt" placeholder="ex: 5 000 000" min="0"></div>
+    <div class="fg"><label>Date de réception</label><input type="date" id="f-fonds-date"></div>
+    <div class="fg" style="justify-content:flex-end"><label style="visibility:hidden">ok</label>
+      <button class="btn btn-blue" onclick="addFonds()">Enregistrer</button>
+    </div>
+  </div>
+  <div class="err" id="ferr-fonds"></div>
+</div>
+
+<!-- DÉPENSE -->
+<div class="card">
+  <div class="card-title">📋 Enregistrer une dépense</div>
+  <div class="form-grid">
+    <div class="fg"><label>Rubrique</label>
+      <select id="f-cat" onchange="toggleDesc()">
+        <option value="materiaux">Achat matériaux</option>
+        <option value="salaires">Salaires ouvriers</option>
+        <option value="location">Location engins/matériel</option>
+        <option value="carburant">Carburant & transport</option>
+        <option value="soustraitants">Sous-traitants</option>
+      </select>
+    </div>
+    <div class="fg" id="desc-wrap"><label>Description</label><input type="text" id="f-desc" placeholder="ex: 50 sacs ciment CPA"></div>
+    <div class="fg"><label>Bénéficiaire / Fournisseur</label><input type="text" id="f-benef" placeholder=""></div>
+  </div>
+  <div class="form-grid">
+    <div class="fg"><label>Montant (F CFA)</label><input type="number" id="f-amt" placeholder="0" min="0"></div>
+    <div class="fg"><label>Date</label><input type="date" id="f-date"></div>
+    <div class="fg"><label>Justificatif</label>
+      <select id="f-just">
+        <option value="facture">Facture</option>
+        <option value="recu">Reçu</option>
+        <option value="bon">Bon de livraison</option>
+        <option value="aucun">Aucun</option>
+      </select>
+    </div>
+    <div class="fg" style="justify-content:flex-end"><label style="visibility:hidden">ok</label>
+      <button class="btn btn-green" onclick="addDepense()">+ Enregistrer</button>
+    </div>
+  </div>
+  <div class="err" id="ferr-dep"></div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('synthese',this)">📊 Synthèse</div>
+  <div class="tab" onclick="switchTab('semaine',this)">📅 Par semaine</div>
+  <div class="tab" onclick="switchTab('journal',this)">📒 Journal</div>
+  <div class="tab" onclick="switchTab('fonds',this)">🏦 Fonds reçus</div>
+</div>
+
+<!-- SYNTHÈSE -->
+<div id="tab-synthese" class="tab-panel active">
+  <div class="card">
+    <div class="card-title">🗂️ Répartition par rubrique</div>
+    <div class="cat-grid" id="cat-grid"></div>
+    <div class="section-sub">Graphique comparatif</div>
+    <div class="chart-wrap"><canvas id="chart-cat"></canvas></div>
+  </div>
+  <div class="card">
+    <div class="card-title">📈 Utilisation des fonds reçus</div>
+    <div class="prog-lbl"><span>Fonds utilisés</span><span id="prog-pct">0%</span></div>
+    <div class="prog-bg"><div class="prog-bar" id="prog-bar" style="width:0%;background:var(--blue)"></div></div>
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);margin-top:6px;font-weight:700">
+      <span id="prog-spent">0 F dépensé</span><span id="prog-total">sur 0 F reçus</span>
+    </div>
+  </div>
+</div>
+
+<!-- SEMAINES -->
+<div id="tab-semaine" class="tab-panel">
+  <div id="no-start" class="no-start" style="display:none">⚠️ Veuillez renseigner la date de démarrage du projet en haut de page pour calculer les semaines chantier.</div>
+  <div id="semaine-chart-card" class="card">
+    <div class="card-title" style="justify-content:space-between;gap:8px">
+      <span>📅 Dépenses par semaine chantier</span>
+      <span style="font-size:12px;color:var(--text2);font-weight:700">+ élevée : <strong style="color:var(--red)" id="top-week">—</strong></span>
+    </div>
+    <div class="chart-wrap" style="height:170px"><canvas id="chart-week"></canvas></div>
+  </div>
+  <div id="weeks-list"></div>
+  <div id="empty-sem" class="empty" style="display:none">📭 Aucune dépense enregistrée</div>
+</div>
+
+<!-- JOURNAL -->
+<div id="tab-journal" class="tab-panel">
+  <div class="card">
+    <div class="card-title" style="justify-content:space-between;gap:8px">
+      <span>📒 Journal des dépenses</span>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <select id="jf-cat" onchange="renderJournal()" style="width:auto;font-size:12px;padding:5px 9px">
+          <option value="">Toutes rubriques</option>
+          <option value="materiaux">Matériaux</option>
+          <option value="salaires">Salaires</option>
+          <option value="location">Location</option>
+          <option value="carburant">Carburant</option>
+          <option value="soustraitants">Sous-traitants</option>
+        </select>
+        <select id="jf-just" onchange="renderJournal()" style="width:auto;font-size:12px;padding:5px 9px">
+          <option value="">Tous justificatifs</option>
+          <option value="aucun">Sans justificatif</option>
+          <option value="facture">Facture</option>
+          <option value="recu">Reçu</option>
+          <option value="bon">Bon livraison</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap" style="margin-top:6px">
+      <table>
+        <thead><tr>
+          <th>Date</th><th style="text-align:right">Montant</th><th>Bénéficiaire</th>
+          <th>Justif.</th><th>Rubrique</th><th>Description</th><th></th>
+        </tr></thead>
+        <tbody id="tbody-journal"></tbody>
+      </table>
+      <div id="empty-journal" class="empty" style="display:none">📭 Aucune dépense enregistrée</div>
+    </div>
+  </div>
+</div>
+
+<!-- FONDS -->
+<div id="tab-fonds" class="tab-panel">
+  <div class="card">
+    <div class="card-title">🏦 Historique des fonds reçus — Direction</div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Date</th><th style="text-align:right">Montant reçu</th><th>Note</th><th></th></tr></thead>
+        <tbody id="tbody-fonds"></tbody>
+      </table>
+      <div id="empty-fonds" class="empty" style="display:none">📭 Aucun fonds enregistré</div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<script>
+let fonds=[], depenses=[], projectStart=null;
+let chartCat=null, chartWeek=null;
+
+const CAT={
+  materiaux:    {label:'Matériaux',      cls:'b-mat',color:'#059669',bg:'#DCFCE7',fg:'#14532D',hasDesc:true,  ph:'ex: Quincaillerie Koné, Fournisseur béton…'},
+  salaires:     {label:'Salaires',        cls:'b-sal',color:'#2563EB',bg:'#DBEAFE',fg:'#1E3A8A',hasDesc:false, ph:'ex: Mamadou Koné, Équipe maçonnerie…'},
+  location:     {label:'Location',        cls:'b-loc',color:'#D97706',bg:'#FEF3C7',fg:'#78350F',hasDesc:true,  ph:'ex: BTP Location CI, Engins Yao…'},
+  carburant:    {label:'Carburant',       cls:'b-car',color:'#4B5563',bg:'#F3F4F6',fg:'#374151',hasDesc:false, ph:'ex: Station Total, Station Shell…'},
+  soustraitants:{label:'Sous-traitants', cls:'b-sou',color:'#7C3AED',bg:'#EDE9FE',fg:'#4C1D95',hasDesc:true,  ph:'ex: Entreprise Koné TP, Maçon Diabaté…'},
+};
+const JUST={facture:'Facture',recu:'Reçu',bon:'Bon livraison',aucun:'Aucun'};
+
+const today=()=>new Date().toISOString().split('T')[0];
+function fmt(v){return new Intl.NumberFormat('fr-FR').format(Math.round(v))+' F';}
+function fd(s){if(!s)return'—';const[y,m,j]=s.split('-');return j+'/'+m+'/'+y;}
+function parseD(s){return new Date(s+'T00:00:00');}
+function fmtRaw(v){return new Intl.NumberFormat('fr-FR').format(Math.round(v));}
+
+function getWeekInfo(dateStr){
+  if(!projectStart)return null;
+  const d=parseD(dateStr);
+  const diff=Math.floor((d-projectStart)/86400000);
+  if(diff<0)return null;
+  const wn=Math.floor(diff/7)+1;
+  const ws=new Date(projectStart);ws.setDate(projectStart.getDate()+(wn-1)*7);
+  const we=new Date(ws);we.setDate(ws.getDate()+6);
+  return{wn,start:ws.toISOString().split('T')[0],end:we.toISOString().split('T')[0]};
+}
+
+function saveData(){
+  try{
+    localStorage.setItem('ditt_fonds',JSON.stringify(fonds));
+    localStorage.setItem('ditt_depenses',JSON.stringify(depenses));
+    if(projectStart)localStorage.setItem('ditt_start',projectStart.toISOString().split('T')[0]);
+    const t=document.getElementById('save-tag');
+    t.textContent='✅ Sauvegardé !';
+    setTimeout(()=>{t.textContent='💾 Données sauvegardées';},1500);
+  }catch(e){}
+}
+function loadData(){
+  try{
+    fonds=JSON.parse(localStorage.getItem('ditt_fonds')||'[]');
+    depenses=JSON.parse(localStorage.getItem('ditt_depenses')||'[]');
+    const s=localStorage.getItem('ditt_start');
+    if(s){projectStart=parseD(s);document.getElementById('proj-start').value=s;}
+  }catch(e){fonds=[];depenses=[];}
+}
+
+function onStartChange(val){projectStart=val?parseD(val):null;saveData();refresh();}
+
+function toggleDesc(){
+  const cat=document.getElementById('f-cat').value;
+  document.getElementById('desc-wrap').style.display=CAT[cat].hasDesc?'flex':'none';
+  if(!CAT[cat].hasDesc)document.getElementById('f-desc').value='';
+  document.getElementById('f-benef').placeholder=CAT[cat].ph;
+}
+
+function addFonds(){
+  const amt=parseFloat(document.getElementById('f-fonds-amt').value);
+  const date=document.getElementById('f-fonds-date').value;
+  const err=document.getElementById('ferr-fonds');
+  if(!amt||amt<=0){err.textContent='Montant invalide.';return;}
+  if(!date){err.textContent='Date obligatoire.';return;}
+  err.textContent='';
+  fonds.unshift({id:Date.now(),amt,date});
+  document.getElementById('f-fonds-amt').value='';
+  saveData();refresh();
+}
+function deleteFonds(id){fonds=fonds.filter(f=>f.id!==id);saveData();refresh();}
+
+function addDepense(){
+  const cat=document.getElementById('f-cat').value;
+  const desc=CAT[cat].hasDesc?document.getElementById('f-desc').value.trim():'';
+  const benef=document.getElementById('f-benef').value.trim();
+  const amt=parseFloat(document.getElementById('f-amt').value);
+  const date=document.getElementById('f-date').value;
+  const just=document.getElementById('f-just').value;
+  const err=document.getElementById('ferr-dep');
+  if(CAT[cat].hasDesc&&!desc){err.textContent='Description obligatoire.';return;}
+  if(!amt||amt<=0){err.textContent='Montant invalide.';return;}
+  if(!date){err.textContent='Date obligatoire.';return;}
+  err.textContent='';
+  depenses.unshift({id:Date.now(),cat,desc,benef:benef||'—',amt,date,just});
+  document.getElementById('f-desc').value='';
+  document.getElementById('f-benef').value='';
+  document.getElementById('f-amt').value='';
+  saveData();refresh();
+}
+function deleteDepense(id){depenses=depenses.filter(d=>d.id!==id);saveData();refresh();}
+
+function switchTab(name,el){
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  el.classList.add('active');
+}
+
+function refresh(){
+  const tF=fonds.reduce((a,f)=>a+f.amt,0);
+  const tD=depenses.reduce((a,d)=>a+d.amt,0);
+  const caisse=tF-tD;
+  const pct=tF>0?Math.round(tD/tF*100):0;
+
+  document.getElementById('m-fonds').textContent=fmt(tF);
+  document.getElementById('m-fonds-nb').textContent=fonds.length+' virement(s)';
+  document.getElementById('m-dep').textContent=fmt(tD);
+  document.getElementById('m-dep-nb').textContent=depenses.length+' dépense(s)';
+  const mc=document.getElementById('m-caisse');
+  mc.textContent=fmt(caisse);
+  mc.style.color=caisse<0?'var(--red)':caisse<tF*0.1?'var(--amber)':'var(--blue)';
+  document.getElementById('m-caisse-pct').textContent=tF>0?(100-pct)+'% restants':'—';
+
+  const bycat={};Object.keys(CAT).forEach(k=>{bycat[k]=0;});
+  depenses.forEach(d=>{bycat[d.cat]=(bycat[d.cat]||0)+d.amt;});
+  const sorted=Object.entries(bycat).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('m-top-cat').textContent=sorted.length?CAT[sorted[0][0]].label:'—';
+  document.getElementById('m-top-val').textContent=sorted.length?fmt(sorted[0][1]):'—';
+
+  const barC=pct>=90?'var(--red)':pct>=70?'var(--amber)':'var(--blue)';
+  document.getElementById('prog-bar').style.width=Math.min(pct,100)+'%';
+  document.getElementById('prog-bar').style.background=barC;
+  document.getElementById('prog-pct').textContent=pct+'%';
+  document.getElementById('prog-spent').textContent=fmt(tD)+' dépensé';
+  document.getElementById('prog-total').textContent='sur '+fmt(tF)+' reçus';
+
+  renderCatGrid(bycat,tD);renderChartCat(bycat);
+  renderSemaine();renderJournal();renderFonds();
+}
+
+function renderCatGrid(bycat,total){
+  document.getElementById('cat-grid').innerHTML=Object.entries(CAT).map(([k,c])=>{
+    const v=bycat[k]||0,p=total>0?Math.round(v/total*100):0;
+    return`<div class="cat-card" style="background:${c.bg};border-color:${c.color}44">
+      <div style="font-size:10px;color:${c.color};font-weight:900;text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px">${c.label}</div>
+      <div style="font-size:18px;font-weight:900;color:var(--text);margin-bottom:7px">${fmt(v)}</div>
+      <div class="prog-bg" style="background:rgba(0,0,0,.1)"><div class="prog-bar" style="width:${p}%;background:${c.color}"></div></div>
+      <div style="font-size:11px;color:${c.color};margin-top:3px;font-weight:800">${p}% du total</div>
+    </div>`;
+  }).join('');
+}
+
+function renderChartCat(bycat){
+  const ctx=document.getElementById('chart-cat');
+  if(chartCat)chartCat.destroy();
+  const keys=Object.keys(CAT),vals=keys.map(k=>Math.round(bycat[k]||0));
+  if(vals.every(v=>v===0)){ctx.style.display='none';return;}
+  ctx.style.display='block';
+  chartCat=new Chart(ctx,{type:'bar',data:{labels:keys.map(k=>CAT[k].label),datasets:[{data:vals,backgroundColor:keys.map(k=>CAT[k].color+'BB'),borderColor:keys.map(k=>CAT[k].color),borderWidth:2,borderRadius:8,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt(c.raw)},backgroundColor:'#0F172A',padding:10,cornerRadius:8}},scales:{x:{ticks:{font:{size:11,weight:'600'}},grid:{display:false}},y:{ticks:{callback:v=>v>=1000000?(v/1000000).toFixed(1)+'M':v>=1000?(v/1000).toFixed(0)+'k':v,font:{size:11}},grid:{color:'rgba(0,0,0,0.04)'},border:{dash:[4,4]}}}}});
+}
+
+function buildWeeks(){
+  const map={};
+  depenses.forEach(d=>{
+    const info=getWeekInfo(d.date);if(!info)return;
+    if(!map[info.wn])map[info.wn]={wn:info.wn,start:info.start,end:info.end,total:0,items:[],bycat:{}};
+    map[info.wn].total+=d.amt;map[info.wn].items.push(d);
+    map[info.wn].bycat[d.cat]=(map[info.wn].bycat[d.cat]||0)+d.amt;
+  });
+  return Object.values(map).sort((a,b)=>b.wn-a.wn);
+}
+
+function renderSemaine(){
+  const noStart=document.getElementById('no-start');
+  const list=document.getElementById('weeks-list');
+  const empty=document.getElementById('empty-sem');
+  const chartCard=document.getElementById('semaine-chart-card');
+  if(!projectStart){noStart.style.display='block';list.innerHTML='';empty.style.display='none';chartCard.style.display='none';if(chartWeek)chartWeek.destroy();return;}
+  noStart.style.display='none';chartCard.style.display='block';
+  const weeks=buildWeeks();
+  if(!weeks.length){list.innerHTML='';empty.style.display='block';renderChartWeek([]);return;}
+  empty.style.display='none';
+  renderChartWeek(weeks);
+  const top=weeks.reduce((a,b)=>b.total>a.total?b:a,weeks[0]);
+  document.getElementById('top-week').textContent=fmt(top.total)+' (sem. '+top.wn+')';
+
+  list.innerHTML=weeks.map((w,i)=>{
+    const pills=Object.entries(w.bycat).map(([k,v])=>`<span class="pill" style="background:${CAT[k].bg};color:${CAT[k].fg};border-color:${CAT[k].color}44">● ${CAT[k].label} : ${fmt(v)}</span>`).join('');
+    const rows=w.items.sort((a,b)=>b.date.localeCompare(a.date)).map(d=>`<tr>
+      <td>${fd(d.date)}</td>
+      <td style="text-align:right" class="amt-out">−${fmt(d.amt)}</td>
+      <td>${d.benef}</td>
+      <td class="${d.just==='aucun'?'just-none':''}">${JUST[d.just]}</td>
+      <td><span class="badge ${CAT[d.cat].cls}">${CAT[d.cat].label}</span></td>
+      <td>${d.desc||'—'}</td>
+    </tr>`).join('');
+    return`<div class="week-block">
+      <div class="week-hdr" onclick="toggleWeek('wb${i}','wc${i}')">
+        <span class="week-badge">Semaine ${w.wn}</span>
+        <div class="week-info">
+          <div class="week-title">Du ${fd(w.start)} au ${fd(w.end)}</div>
+          <div class="week-count">${w.items.length} opération(s)</div>
+        </div>
+        <div class="week-right">
+          <span class="week-total">−${fmt(w.total)}</span>
+          <div class="week-chv" id="wc${i}">▼</div>
+        </div>
+      </div>
+      <div class="week-body" id="wb${i}">
+        <div class="table-wrap" style="border-radius:0;border:none">
+          <table>
+            <thead><tr><th>Date</th><th style="text-align:right">Montant</th><th>Bénéficiaire</th><th>Justif.</th><th>Rubrique</th><th>Description</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+        <div class="week-actions">
+          <button class="btn btn-outline btn-sm" onclick="exportWeekPDF(${i})">📄 Télécharger PDF</button>
+          <button class="btn btn-outline btn-sm" onclick="exportWeekExcel(${i})">📊 Télécharger Excel</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  // Stocker les weeks pour export
+  window._weeks=weeks;
+}
+
+function toggleWeek(bid,cid){
+  const b=document.getElementById(bid),c=document.getElementById(cid);
+  const open=b.style.display==='block';
+  b.style.display=open?'none':'block';
+  c.classList.toggle('open',!open);
+}
+
+function renderChartWeek(weeks){
+  const ctx=document.getElementById('chart-week');
+  if(chartWeek)chartWeek.destroy();
+  if(!weeks.length){ctx.style.display='none';return;}
+  ctx.style.display='block';
+  const sorted=[...weeks].sort((a,b)=>a.wn-b.wn);
+  chartWeek=new Chart(ctx,{type:'bar',data:{
+    labels:sorted.map(w=>`Du ${fd(w.start)}`),
+    datasets:[{label:'Dépenses',data:sorted.map(w=>Math.round(w.total)),backgroundColor:'rgba(220,38,38,0.7)',borderColor:'#DC2626',borderWidth:2,borderRadius:7,borderSkipped:false}]
+  },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:(_i)=>'Sem. '+sorted[_i[0].dataIndex].wn+' — Du '+fd(sorted[_i[0].dataIndex].start)+' au '+fd(sorted[_i[0].dataIndex].end),label:c=>fmt(c.raw)},backgroundColor:'#0F172A',padding:10,cornerRadius:8}},scales:{x:{ticks:{font:{size:10,weight:'600'},maxRotation:30},grid:{display:false}},y:{ticks:{callback:v=>v>=1000000?(v/1000000).toFixed(1)+'M F':v>=1000?(v/1000).toFixed(0)+'k F':v+' F',font:{size:11}},grid:{color:'rgba(0,0,0,0.04)'},border:{dash:[4,4]}}}}});
+}
+
+/* ── EXPORT EXCEL ── */
+function exportWeekExcel(idx){
+  const w=window._weeks[idx];
+  if(!w)return;
+  const wb=XLSX.utils.book_new();
+  const title=`Semaine ${w.wn} — Du ${fd(w.start)} au ${fd(w.end)}`;
+  const headers=['Date','Montant (F CFA)','Bénéficiaire','Justificatif','Description','Rubrique'];
+  const rows=w.items.sort((a,b)=>b.date.localeCompare(a.date)).map(d=>[
+    fd(d.date), d.amt, d.benef, JUST[d.just], d.desc||'—', CAT[d.cat].label
+  ]);
+  rows.push(['','','','','TOTAL',w.total]);
+  const wsData=[['Projet DITT — Fichier de Suivi et Traçabilité des Dépenses'],[title],[],headers,...rows];
+  const ws=XLSX.utils.aoa_to_sheet(wsData);
+  ws['!cols']=[{wch:12},{wch:18},{wch:24},{wch:14},{wch:28},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws,`Sem ${w.wn}`);
+  XLSX.writeFile(wb,`DITT_Semaine${w.wn}_${w.start}.xlsx`);
+}
+
+/* ── EXPORT PDF via iframe cachée ── */
+function exportWeekPDF(idx){
+  const w=window._weeks[idx];
+  if(!w)return;
+  const title=`Semaine ${w.wn} — Du ${fd(w.start)} au ${fd(w.end)}`;
+  const rows=w.items.sort((a,b)=>b.date.localeCompare(a.date));
+
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:Arial,sans-serif;font-size:12px;color:#0F172A;padding:24px}
+    .header{border-bottom:3px solid #1E3A8A;padding-bottom:12px;margin-bottom:16px}
+    .header h1{font-size:15px;font-weight:900;color:#1E3A8A;margin-bottom:3px}
+    .header h2{font-size:12px;font-weight:700;color:#2563EB}
+    .header .meta{font-size:11px;color:#64748B;margin-top:4px}
+    table{width:100%;border-collapse:collapse;margin-top:6px}
+    th{background:#1E3A8A;color:#fff;padding:7px 9px;text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.05em}
+    td{padding:6px 9px;border-bottom:1px solid #E2E8F0;font-size:11px}
+    tr:nth-child(even) td{background:#F8FAFC}
+    .total-row td{font-weight:900;background:#EFF6FF;color:#1E3A8A;border-top:2px solid #1E3A8A}
+    .footer{margin-top:16px;font-size:10px;color:#94A3B8;text-align:right;border-top:1px solid #E2E8F0;padding-top:8px}
+    @media print{@page{margin:1.5cm} body{padding:0}}
+  </style></head><body>
+  <div class="header">
+    <h1>🏗️ Projet DITT — Fichier de Suivi et Traçabilité des Dépenses</h1>
+    <h2>${title}</h2>
+    <div class="meta">${rows.length} opération(s) · Total : ${fmtRaw(w.total)} F CFA</div>
+  </div>
+  <table>
+    <thead><tr><th>Date</th><th>Montant (F CFA)</th><th>Bénéficiaire</th><th>Justificatif</th><th>Rubrique</th><th>Description</th></tr></thead>
+    <tbody>
+      ${rows.map(d=>`<tr>
+        <td>${fd(d.date)}</td>
+        <td style="text-align:right;font-weight:700;color:#DC2626">${fmtRaw(d.amt)}</td>
+        <td>${d.benef}</td>
+        <td style="${d.just==='aucun'?'color:#DC2626;font-weight:700':''}">${JUST[d.just]}</td>
+        <td>${CAT[d.cat].label}</td>
+        <td>${d.desc||'—'}</td>
+      </tr>`).join('')}
+      <tr class="total-row"><td colspan="3"></td><td colspan="2">TOTAL SEMAINE</td><td style="text-align:right">${fmtRaw(w.total)} F</td></tr>
+    </tbody>
+  </table>
+  <div class="footer">Généré le ${new Date().toLocaleDateString('fr-FR')} — Projet DITT</div>
+  </body></html>`;
+
+  // Créer un blob et l'ouvrir via URL objet — contourne le blocage popup
+  const blob=new Blob([html],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;
+  a.target='_blank';
+  a.rel='noopener';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),5000);
+}
+
+function renderJournal(){
+  const cat=document.getElementById('jf-cat').value;
+  const just=document.getElementById('jf-just').value;
+  const data=[...depenses].filter(d=>{if(cat&&d.cat!==cat)return false;if(just&&d.just!==just)return false;return true;}).sort((a,b)=>b.date.localeCompare(a.date));
+  const tb=document.getElementById('tbody-journal'),emp=document.getElementById('empty-journal');
+  if(!data.length){tb.innerHTML='';emp.style.display='block';return;}
+  emp.style.display='none';
+  tb.innerHTML=data.map(d=>`<tr>
+    <td>${fd(d.date)}</td>
+    <td style="text-align:right" class="amt-out">−${fmt(d.amt)}</td>
+    <td>${d.benef}</td>
+    <td class="${d.just==='aucun'?'just-none':''}">${JUST[d.just]}</td>
+    <td><span class="badge ${CAT[d.cat].cls}">${CAT[d.cat].label}</span></td>
+    <td>${d.desc||'—'}</td>
+    <td><button class="btn-del" onclick="deleteDepense(${d.id})">×</button></td>
+  </tr>`).join('');
+}
+
+function renderFonds(){
+  const tb=document.getElementById('tbody-fonds'),emp=document.getElementById('empty-fonds');
+  if(!fonds.length){tb.innerHTML='';emp.style.display='block';return;}
+  emp.style.display='none';
+  tb.innerHTML=[...fonds].sort((a,b)=>b.date.localeCompare(a.date)).map(f=>`<tr>
+    <td>${fd(f.date)}</td>
+    <td class="amt-in" style="text-align:right">+${fmt(f.amt)}</td>
+    <td style="color:var(--text2)">Virement direction</td>
+    <td><button class="btn-del" onclick="deleteFonds(${f.id})">×</button></td>
+  </tr>`).join('');
+}
+
+document.getElementById('f-fonds-date').value=today();
+document.getElementById('f-date').value=today();
+loadData();toggleDesc();refresh();
+</script>
+</body>
+</html>
